@@ -39,30 +39,33 @@ def render(item):
     ident=item["id"]
     if not re.fullmatch(r"[a-z0-9-]+",ident):
         raise ValueError("Invalid card id")
-    source=Image.open(ROOT/f"base-{ident}.png").convert("RGBA")
-    w,h=source.size
-    canvas=Image.new("RGBA",(w,h+56),(0,0,0,0))
-    d=ImageDraw.Draw(canvas)
-    d.rounded_rectangle((0,0,w-1,h+55),radius=19,fill="#1a1b20",outline="#45413f",width=3)
-    canvas.alpha_composite(source.crop((0,0,w,h-13)),(0,0))
-    d=ImageDraw.Draw(canvas)
-    d.line((24,h-3,w-24,h-3),fill="#45413f",width=2)
+    canvas=Image.open(ROOT/f"base-{ident}.png").convert("RGBA")
+    w,h=canvas.size
     value=item.get("updated")
     if value:
-        month=date.fromisoformat(value).strftime("%b %Y").upper()
-        prefix="CASE UPDATED · " if item.get("date_kind")=="case" and not item.get("public_repo") else "UPDATED · "
-        stamp=prefix+month
+        month=date.fromisoformat(value).strftime("%b %Y")
+        stamp=("Case · " if item.get("date_kind")=="case" and not item.get("public_repo") else "Updated ")+month
     else:
-        stamp="DATE NOT LISTED"
-    d.text((24,h+10),stamp,fill="#d9a682",font=ImageFont.load_default(size=25))
-    d.rounded_rectangle((1,1,w-2,h+54),radius=19,outline="#45413f",width=3)
+        stamp="Date not listed"
+    d=ImageDraw.Draw(canvas)
+    f=ImageFont.load_default(size=29)
+    d.text((w-27-f.getlength(stamp),477),stamp,fill="#9caab4",font=f)
     canvas.save(ROOT/f"card-{ident}.png",optimize=True)
     url=item["url"]
     parts=urlsplit(url)
     if parts.scheme!="https" or not parts.netloc:
         raise ValueError("Project links must be HTTPS")
-    alt=f'{item["title"]} — {stamp}'
-    return f'<a href="{escape(url,quote=True)}"><img src="./card-{ident}.png" width="142" alt="{escape(alt,quote=True)}"></a>'
+    alt=f'{item["title"]} — {item.get("description","")} — {stamp}'
+    # GitHub preserves picture/source media and resolution descriptors,
+    # but strips custom CSS and sizes. Responsive source density widens
+    # cards on larger viewports, while the normal paragraph wraps them.
+    # Intrinsic width changes with density; cards remain real links.
+    breakpoints=[(360,130),(380,136),(400,146),(420,156),(440,166),(460,176),
+                 (480,186),(520,197),(767,200)]
+    asset=f"./card-{ident}.png"
+    srcs="".join(f'<source media="(max-width: {v}px)" srcset="{asset} {w/px:.6f}x">' for v,px in breakpoints)
+    srcs+=f'<source media="(min-width: 768px)" srcset="{asset} {w/205:.6f}x">'
+    return f'<a href="{escape(url,quote=True)}"><picture>{srcs}<img src="{asset}" alt="{escape(alt,quote=True)}"></picture></a>'
 
 def main():
     parser=argparse.ArgumentParser()
@@ -81,7 +84,7 @@ def main():
             except (OSError,ValueError,KeyError,IndexError,TypeError) as exc:
                 print(f"Could not refresh {item['id']}; retaining existing date ({type(exc).__name__})",file=sys.stderr)
     ordered=sorted(data,key=lambda item:item.get("updated") or "",reverse=True)
-    gallery="<p>\n"+'\n'.join(render(item) for item in ordered)+"\n</p>"
+    gallery='<p align="center">\n'+'\n'.join(render(item) for item in ordered)+"\n</p>"
     readme=ROOT/"README.md"
     text=readme.read_text()
     if text.count(BEGIN)!=1 or text.count(END)!=1:

@@ -5,7 +5,8 @@
     "category": "AI / TOOL",
     "url": "https://personal-site-black-xi.vercel.app/ai-work-detail.html",
     "date_kind": "case",
-    "updated": "2025-05-05"
+    "updated": "2025-05-05",
+    "description": "A little idea, a real interface."
   },
   {
     "id": "mirror",
@@ -13,7 +14,8 @@
     "category": "AI / EXPERIENCE",
     "url": "https://personal-site-black-xi.vercel.app/mirrorlink-work-detail.html",
     "date_kind": "case",
-    "updated": "2025-05-05"
+    "updated": "2025-05-05",
+    "description": "A more human way to talk to AI."
   },
   {
     "id": "cyber",
@@ -21,7 +23,8 @@
     "category": "WEB3 / PRODUCT",
     "url": "https://personal-site-black-xi.vercel.app/cyber-work-detail.html",
     "date_kind": "case",
-    "updated": "2025-05-05"
+    "updated": "2025-05-05",
+    "description": "Exploring Web3 communities."
   },
   {
     "id": "ux",
@@ -29,6 +32,7 @@
     "category": "DESIGN SYSTEM",
     "url": "https://personal-site-black-xi.vercel.app/work-detail.html",
     "date_kind": "case",
-    "updated": "2025-05-05"
+    "updated": "2025-05-05",
+    "description": "Designing for complex systems."
   }
 ]
