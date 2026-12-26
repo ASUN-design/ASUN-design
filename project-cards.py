@@ -35,12 +35,12 @@ def github_date(item):
         raise ValueError("No commits found")
     return datetime.fromisoformat(commits[0]["commit"]["committer"]["date"].replace("Z","+00:00")).date().isoformat()
 
-def draw_mobile(base, item, stamp):
+def draw_mobile(base, item, stamp, light=False):
     """Use the original artwork and reflow the caption for narrow columns."""
     card = Image.new("RGBA", (600, 720))
     draw = ImageDraw.Draw(card)
-    draw.rounded_rectangle((7, 7, 592, 712), radius=24, fill="#141a20",
-                           outline="#30363d", width=4)
+    draw.rounded_rectangle((7, 7, 592, 712), radius=24, fill="#f8f1e1" if light else "#141a20",
+                           outline="#cfc4ad" if light else "#30363d", width=4)
     card.paste(base.crop((18, 19, 582, 336)), (18, 19))
 
     title = item["title"]
@@ -49,7 +49,7 @@ def draw_mobile(base, item, stamp):
         if font.getlength(title) <= 530:
             break
     draw.text((32, 391), title, font=font, anchor="lm", stroke_width=1,
-              fill="#e6edf3")
+              fill="#1e253a" if light else "#e6edf3")
 
     # Balance the two lines instead of leaving a single word on line two.
     body = ImageFont.load_default(size=46)
@@ -58,17 +58,17 @@ def draw_mobile(base, item, stamp):
     lines = min(splits, key=lambda pair: max(map(body.getlength, pair)),
                 default=(" ".join(words), ""))
     for i, line in enumerate(lines):
-        draw.text((32, 465 + 54*i), line, font=body, anchor="lm", fill="#b1bdc8")
+        draw.text((32, 465 + 54*i), line, font=body, anchor="lm", fill="#565b66" if light else "#b1bdc8")
 
-    draw.line((32, 574, 568, 574), fill="#30363d", width=3)
-    blue = "#58a6ff"
+    draw.line((32, 574, 568, 574), fill="#cfc4ad" if light else "#30363d", width=3)
+    blue = "#294daf" if light else "#58a6ff"
     link = ImageFont.load_default(size=44)
     draw.text((32, 618), "Case study", font=link, anchor="lm", fill=blue)
     x = round(32 + link.getlength("Case study")) + 18
     draw.line((x, 632, x+26, 606), fill=blue, width=4)
     draw.line((x+3, 606, x+26, 606, x+26, 629), fill=blue, width=4)
     draw.text((32, 673), stamp, font=ImageFont.load_default(size=41),
-              anchor="lm", fill="#a8b5c1")
+              anchor="lm", fill="#565b66" if light else "#a8b5c1")
     return card
 
 
@@ -103,14 +103,31 @@ def render(item):
               anchor="rm", fill="#a8b5c1")
     desktop = save_card(canvas, ident)
 
-    # GitHub adds a profile sidebar at 768px. Select larger type when
-    # the available column is narrow, but always size against the README.
+    # Alternate assets retain the exact artwork and responsive dimensions.
+    # New projects without a cream base retain their dark artwork.
+    cream_base = ROOT/f"base-{ident}-cream.png"
+    if cream_base.is_file():
+        cream_canvas = Image.open(cream_base).convert("RGBA")
+        cream_mobile = save_card(draw_mobile(cream_canvas, item, stamp, light=True), f"{ident}-cream-mobile")
+        draw = ImageDraw.Draw(cream_canvas)
+        draw.text((cream_canvas.width-27, 496), stamp, font=ImageFont.load_default(size=30),
+                  anchor="rm", fill="#565b66")
+        cream_desktop = save_card(cream_canvas, f"{ident}-cream")
+    else:
+        cream_mobile, cream_desktop = mobile, desktop
+
     narrow = "(max-width: 559px), (min-width: 768px) and (max-width: 849px)"
     alt = f'{item["title"]} — {item.get("description", "")} — {stamp} — Case study'
-    return (f'<a href="{escape(url, quote=True)}"><picture>'
-            f'<source media="{narrow}" srcset="{mobile}">'
-            f'<img width="49%" src="{desktop}" alt="{escape(alt, quote=True)}">'
-            '</picture></a>')
+    # GitHub account-level theme can differ from OS prefers-color-scheme.
+    # GitHub hides anchors with its theme-specific fragments, verified in
+    # rendered Markdown; the case page URL and responsive source stay intact.
+    def themed(mode, mobile_src, desktop_src):
+        href = url.split("#", 1)[0] + f"#gh-{mode}-mode-only"
+        return (f'<a href="{escape(href, quote=True)}"><picture>'
+                f'<source media="{narrow}" srcset="{mobile_src}">'
+                f'<img width="49%" src="{desktop_src}" alt="{escape(alt, quote=True)}">'
+                '</picture></a>')
+    return themed("dark", mobile, desktop) + themed("light", cream_mobile, cream_desktop)
 
 
 def main():
