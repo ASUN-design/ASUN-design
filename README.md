@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./header.png" width="100%" alt="Avilian SUN — Design × AI × Engineering. I turn complex ideas into working products." />
+  <img src="./header.gif" width="100%" alt="Avilian SUN — Design × AI × Engineering. I turn complex ideas into working products." />
   <br />
   <a href="https://www.asun.design/">Portfolio</a> · <a href="https://x.com/Avilian3201">X / Twitter</a>
 </div>
