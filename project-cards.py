@@ -39,8 +39,8 @@ def draw_mobile(base, item, stamp, light=False):
     """Use the original artwork and reflow the caption for narrow columns."""
     card = Image.new("RGBA", (600, 720))
     draw = ImageDraw.Draw(card)
-    draw.rounded_rectangle((7, 7, 592, 712), radius=24, fill="#f8f1e1" if light else "#141a20",
-                           outline="#cfc4ad" if light else "#30363d", width=4)
+    draw.rounded_rectangle((7, 7, 592, 712), radius=24, fill="#ffffff" if light else "#141a20",
+                           outline="#d0d7de" if light else "#30363d", width=4)
     card.paste(base.crop((18, 19, 582, 336)), (18, 19))
 
     title = item["title"]
@@ -60,7 +60,7 @@ def draw_mobile(base, item, stamp, light=False):
     for i, line in enumerate(lines):
         draw.text((32, 465 + 54*i), line, font=body, anchor="lm", fill="#565b66" if light else "#b1bdc8")
 
-    draw.line((32, 574, 568, 574), fill="#cfc4ad" if light else "#30363d", width=3)
+    draw.line((32, 574, 568, 574), fill="#d0d7de" if light else "#30363d", width=3)
     blue = "#294daf" if light else "#58a6ff"
     link = ImageFont.load_default(size=44)
     draw.text((32, 618), "Case study", font=link, anchor="lm", fill=blue)
