@@ -1,0 +1,34 @@
+[
+  {
+    "id": "ai-ui",
+    "title": "AI UI Generator",
+    "category": "AI / TOOL",
+    "url": "https://personal-site-black-xi.vercel.app/ai-work-detail.html",
+    "date_kind": "case",
+    "updated": "2025-05-05"
+  },
+  {
+    "id": "mirror",
+    "title": "MirrorLink",
+    "category": "AI / EXPERIENCE",
+    "url": "https://personal-site-black-xi.vercel.app/mirrorlink-work-detail.html",
+    "date_kind": "case",
+    "updated": "2025-05-05"
+  },
+  {
+    "id": "cyber",
+    "title": "Cyber MirrorCity",
+    "category": "WEB3 / PRODUCT",
+    "url": "https://personal-site-black-xi.vercel.app/cyber-work-detail.html",
+    "date_kind": "case",
+    "updated": "2025-05-05"
+  },
+  {
+    "id": "ux",
+    "title": "Island Eco Design System",
+    "category": "DESIGN SYSTEM",
+    "url": "https://personal-site-black-xi.vercel.app/work-detail.html",
+    "date_kind": "case",
+    "updated": "2025-05-05"
+  }
+]
