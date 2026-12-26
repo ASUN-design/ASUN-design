@@ -35,42 +35,83 @@ def github_date(item):
         raise ValueError("No commits found")
     return datetime.fromisoformat(commits[0]["commit"]["committer"]["date"].replace("Z","+00:00")).date().isoformat()
 
-def render(item):
-    ident=item["id"]
-    if not re.fullmatch(r"[a-z0-9-]+",ident):
-        raise ValueError("Invalid card id")
-    canvas=Image.open(ROOT/f"base-{ident}.png").convert("RGBA")
-    w,h=canvas.size
-    value=item.get("updated")
-    if value:
-        month=date.fromisoformat(value).strftime("%b %Y")
-        stamp=("Case · " if item.get("date_kind")=="case" and not item.get("public_repo") else "Updated ")+month
-    else:
-        stamp="Date not listed"
-    d=ImageDraw.Draw(canvas)
-    f=ImageFont.load_default(size=29)
-    d.text((w-27-f.getlength(stamp),477),stamp,fill="#9caab4",font=f)
-    buffer=io.BytesIO()
-    canvas.save(buffer,format="PNG",optimize=True)
-    content=buffer.getvalue()
-    digest=hashlib.sha256(content).hexdigest()[:12]
-    filename=f"card-{ident}-{digest}.png"
+def draw_mobile(base, item, stamp):
+    """Use the original artwork and reflow the caption for narrow columns."""
+    card = Image.new("RGBA", (600, 720))
+    draw = ImageDraw.Draw(card)
+    draw.rounded_rectangle((7, 7, 592, 712), radius=24, fill="#141a20",
+                           outline="#30363d", width=4)
+    card.paste(base.crop((18, 19, 582, 336)), (18, 19))
+
+    title = item["title"]
+    for size in range(56, 32, -1):
+        font = ImageFont.load_default(size=size)
+        if font.getlength(title) <= 530:
+            break
+    draw.text((32, 391), title, font=font, anchor="lm", stroke_width=1,
+              fill="#e6edf3")
+
+    # Balance the two lines instead of leaving a single word on line two.
+    body = ImageFont.load_default(size=46)
+    words = item.get("description", "").split()
+    splits = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
+    lines = min(splits, key=lambda pair: max(map(body.getlength, pair)),
+                default=(" ".join(words), ""))
+    for i, line in enumerate(lines):
+        draw.text((32, 465 + 54*i), line, font=body, anchor="lm", fill="#b1bdc8")
+
+    draw.line((32, 574, 568, 574), fill="#30363d", width=3)
+    blue = "#58a6ff"
+    link = ImageFont.load_default(size=44)
+    draw.text((32, 618), "Case study", font=link, anchor="lm", fill=blue)
+    x = round(32 + link.getlength("Case study")) + 18
+    draw.line((x, 632, x+26, 606), fill=blue, width=4)
+    draw.line((x+3, 606, x+26, 606, x+26, 629), fill=blue, width=4)
+    draw.text((32, 673), stamp, font=ImageFont.load_default(size=41),
+              anchor="lm", fill="#a8b5c1")
+    return card
+
+
+def save_card(canvas, ident):
+    buffer = io.BytesIO()
+    canvas.save(buffer, format="PNG", optimize=True)
+    content = buffer.getvalue()
+    digest = hashlib.sha256(content).hexdigest()[:12]
+    filename = f"card-{ident}-{digest}.png"
     (ROOT/filename).write_bytes(content)
-    url=item["url"]
-    parts=urlsplit(url)
-    if parts.scheme!="https" or not parts.netloc:
+    return f"./{filename}"
+
+
+def render(item):
+    ident = item["id"]
+    if not re.fullmatch(r"[a-z0-9-]+", ident):
+        raise ValueError("Invalid card id")
+    url = item["url"]
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.netloc:
         raise ValueError("Project links must be HTTPS")
-    alt=f'{item["title"]} — {item.get("description","")} — {stamp}'
-    # GitHub preserves picture/source media and resolution descriptors,
-    # but strips custom CSS and sizes. Responsive source density widens
-    # cards on larger viewports, while the normal paragraph wraps them.
-    # Intrinsic width changes with density; cards remain real links.
-    breakpoints=[(360,130),(380,136),(400,146),(420,156),(440,166),(460,176),
-                 (480,186),(520,197),(767,200)]
-    asset=f"./{filename}"
-    srcs="".join(f'<source media="(max-width: {v}px)" srcset="{asset} {w/px:.6f}x">' for v,px in breakpoints)
-    srcs+=f'<source media="(min-width: 768px)" srcset="{asset} {w/205:.6f}x">'
-    return f'<a href="{escape(url,quote=True)}"><picture>{srcs}<img src="{asset}" alt="{escape(alt,quote=True)}"></picture></a>'
+
+    stamp = "Date not listed"
+    if item.get("updated"):
+        updated = date.fromisoformat(item["updated"])
+        stamp = f"Updated {updated:%b} {updated.day}, {updated.year}"
+
+    canvas = Image.open(ROOT/f"base-{ident}.png").convert("RGBA")
+    mobile = save_card(draw_mobile(canvas, item, stamp), f"{ident}-mobile")
+    draw = ImageDraw.Draw(canvas)
+    draw.text((canvas.width-27, 496), stamp, font=ImageFont.load_default(size=30),
+              anchor="rm", fill="#a8b5c1")
+    desktop = save_card(canvas, ident)
+
+    # GitHub adds a profile sidebar at 768px. Select larger type when
+    # the available column is narrow, but always size against the README.
+    narrow = "(max-width: 559px), (min-width: 768px) and (max-width: 849px)"
+    alt = f'{item["title"]} — {item.get("description", "")} — {stamp} — Case study'
+    return (f'<a href="{escape(url, quote=True)}"><picture>'
+            f'<source media="{narrow}" srcset="{mobile}">'
+            f'<img width="49%" src="{desktop}" alt="{escape(alt, quote=True)}">'
+            '</picture></a>')
+
 
 def main():
     parser=argparse.ArgumentParser()
