@@ -11,7 +11,7 @@ from datetime import date, datetime
 from html import escape
 from urllib.parse import urlencode, quote, urlsplit
 from urllib.request import Request, urlopen
-import argparse, json, re, sys
+import argparse, hashlib, io, json, re, sys
 
 ROOT=Path(__file__).resolve().parent
 BEGIN='<!-- PROJECT-CARDS:START -->'
@@ -50,7 +50,12 @@ def render(item):
     d=ImageDraw.Draw(canvas)
     f=ImageFont.load_default(size=29)
     d.text((w-27-f.getlength(stamp),477),stamp,fill="#9caab4",font=f)
-    canvas.save(ROOT/f"card-{ident}.png",optimize=True)
+    buffer=io.BytesIO()
+    canvas.save(buffer,format="PNG",optimize=True)
+    content=buffer.getvalue()
+    digest=hashlib.sha256(content).hexdigest()[:12]
+    filename=f"card-{ident}-{digest}.png"
+    (ROOT/filename).write_bytes(content)
     url=item["url"]
     parts=urlsplit(url)
     if parts.scheme!="https" or not parts.netloc:
@@ -62,7 +67,7 @@ def render(item):
     # Intrinsic width changes with density; cards remain real links.
     breakpoints=[(360,130),(380,136),(400,146),(420,156),(440,166),(460,176),
                  (480,186),(520,197),(767,200)]
-    asset=f"./card-{ident}.png"
+    asset=f"./{filename}"
     srcs="".join(f'<source media="(max-width: {v}px)" srcset="{asset} {w/px:.6f}x">' for v,px in breakpoints)
     srcs+=f'<source media="(min-width: 768px)" srcset="{asset} {w/205:.6f}x">'
     return f'<a href="{escape(url,quote=True)}"><picture>{srcs}<img src="{asset}" alt="{escape(alt,quote=True)}"></picture></a>'
